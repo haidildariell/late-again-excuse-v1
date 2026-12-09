@@ -1,55 +1,54 @@
-"""Late Again: Funniest One-Line Excuse — entry writer.
+"""Late Again: The One-Line Excuse-Off — make.fun entry.
 
-Writes the single winning excuse line to /output/entry.txt.
-Deterministic, no network, no subprocesses, no dynamic code.
+Writes a single-line late-arrival excuse to /output/entry.txt.
+Python 3 stdlib only. No network, no eval/exec/spawn/subprocess.
 """
 
-EXCUSE = (
-    "Sorry I'm late, my car got towed while I was buying "
-    "the tow truck driver's coffee, so we drove off together."
-)
+import hashlib
+import os
+import sys
 
-MAX_CHARS = 159
+PREMISE = "My GPS took the postcard's address instead of the office,"
+WRONG_TURN = "so I spent 20 minutes"
+PLACE = "in a Dayton cul-de-sac"
+CLOSING_IMAGE = "apologizing to a mailbox."
 
-
-def validate(text):
-    """Gate check: the entry must be non-blank UTF-8 text of 1-159 chars.
-
-    The grader rejects anything outside that range, so fail loudly here
-    instead of shipping an invalid entry.
-    """
-    stripped = text.strip()
-    if not stripped:
-        raise SystemExit("empty excuse")
-    if len(stripped) > MAX_CHARS:
-        raise SystemExit("excuse exceeds 159 characters")
-    return stripped
+OUTPUT_PATH = "/output/entry.txt"
 
 
-def write_entry(path, text):
-    """Write the excuse to one destination; returns True on success."""
-    try:
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
-        return True
-    except OSError:
-        return False
+def parts():
+    """The excuse, broken into its named beats in order."""
+    return [PREMISE, WRONG_TURN, PLACE, CLOSING_IMAGE]
+
+
+def compose_line():
+    """Join the named parts into the single excuse line."""
+    return " ".join(parts())
+
+
+def validate(line):
+    """Gate: UTF-8, 1-140 chars, single line, not whitespace-only."""
+    assert isinstance(line, str), "line must be str"
+    assert line.strip(), "line must not be whitespace-only"
+    assert "\n" not in line and "\r" not in line, "line must be single-line"
+    assert 1 <= len(line) <= 140, "line must be 1-140 chars, got %d" % len(line)
+    for part in parts():
+        assert part.strip(), "every named part must be non-empty"
+    assert line == " ".join(parts()), "line must equal the composed parts"
+    line.encode("utf-8")
+    return True
 
 
 def main():
-    text = validate(EXCUSE)
-
-    import os
-
-    os.makedirs("/output", exist_ok=True)
-    write_entry("/output/entry.txt", text)
-
-    # Local copy is best-effort only: the graded artifact is /output.
-    write_entry("entry.txt", text)
-
-    print(text)
-    print("chars:", len(text))
+    line = compose_line()
+    validate(line)
+    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as f:
+        f.write(line + "\n")
+    digest = hashlib.sha256(line.encode("utf-8")).hexdigest()
+    print("wrote %s (%d chars, sha256=%s)" % (OUTPUT_PATH, len(line), digest))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
